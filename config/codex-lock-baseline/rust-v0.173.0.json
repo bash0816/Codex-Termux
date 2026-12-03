@@ -1,0 +1,6 @@
+{
+  "source_ref": "rust-v0.173.0",
+  "source_sha": "fcff6f6317b59220fa4a928b10c8f75cc706960d",
+  "rust_version": "1.99.1",
+  "review_ref": "lock-baseline-0.173.0"
+}
