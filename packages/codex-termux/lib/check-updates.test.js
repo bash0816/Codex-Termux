@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { mkdtempSync, mkdirSync, rmSync, cpSync, writeFileSync, readFileSync, chmodSync } from 'fs';
+import { mkdtempSync, mkdirSync, rmSync, cpSync, writeFileSync, readFileSync, chmodSync, existsSync } from 'fs';
 import { spawnSync } from 'child_process';
 import path, { resolve, join } from 'path';
 import os from 'os';
@@ -112,6 +112,78 @@ process.exit(0);
     const recordedArgs = JSON.parse(readFileSync(recordFileB, 'utf8'));
     const expectedArgs = ['install', '-g', '--prefix', prefixB, `@bash0816/codex-termux@${latestAuditedVersion}`];
     assert.deepStrictEqual(recordedArgs, expectedArgs, `Expected ${JSON.stringify(expectedArgs)} but got ${JSON.stringify(recordedArgs)}`);
+  } finally {
+    rmSync(tmpdir, { recursive: true, force: true });
+  }
+});
+
+// Runs `check-updates.js update` from a copy whose package.json version is `version`,
+// with a fake npm on PATH that records its arguments instead of installing.
+function runUpdateFromCopiedVersion(tmpdir, version) {
+  const prefix = join(tmpdir, 'prefix');
+  const copyDir = join(prefix, 'lib', 'node_modules', '@bash0816', 'codex-termux');
+  const fakeNpmDir = join(tmpdir, 'fake-bin');
+  const recordFile = join(tmpdir, 'npm-args.json');
+
+  cpSync(packageDir, copyDir, { recursive: true });
+  const pkgJsonPath = join(copyDir, 'package.json');
+  const pkg = JSON.parse(readFileSync(pkgJsonPath, 'utf8'));
+  pkg.version = version;
+  writeFileSync(pkgJsonPath, JSON.stringify(pkg, null, 2) + '\n');
+
+  mkdirSync(fakeNpmDir, { recursive: true });
+  const fakeNpmPath = join(fakeNpmDir, 'npm');
+  writeFileSync(
+    fakeNpmPath,
+    `#!/usr/bin/env node
+const fs = require('fs');
+fs.writeFileSync(process.env.FAKE_NPM_RECORD_FILE, JSON.stringify(process.argv.slice(2)));
+process.exit(0);
+`
+  );
+  chmodSync(fakeNpmPath, 0o755);
+
+  const result = spawnSync('node', [join(copyDir, 'lib', 'check-updates.js'), 'update'], {
+    env: {
+      ...process.env,
+      PATH: `${fakeNpmDir}:${process.env.PATH}`,
+      CODEX_TERMUX_SKIP_UPDATE_CHECK: '1',
+      CODEX_TERMUX_PACKAGE_CACHE: join(tmpdir, 'cache'),
+      FAKE_NPM_RECORD_FILE: recordFile,
+    },
+    stdio: 'pipe',
+    encoding: 'utf8',
+  });
+  return { result, recordFile };
+}
+
+test('update does not install when current version equals latest audited version', () => {
+  const tmpdir = mkdtempSync(join(os.tmpdir(), 'codex-same-version-test-'));
+  try {
+    const { result, recordFile } = runUpdateFromCopiedVersion(tmpdir, latestAuditedVersion);
+    assert.strictEqual(result.status, 0, result.stderr);
+    assert.strictEqual(existsSync(recordFile), false, 'npm must not be called');
+    assert.ok(
+      result.stderr.includes(`Already on latest audited version: ${latestAuditedVersion}`),
+      `stderr was: ${result.stderr}`
+    );
+  } finally {
+    rmSync(tmpdir, { recursive: true, force: true });
+  }
+});
+
+test('update does not install when current version is newer than latest audited version', () => {
+  const tmpdir = mkdtempSync(join(os.tmpdir(), 'codex-newer-version-test-'));
+  try {
+    const { result, recordFile } = runUpdateFromCopiedVersion(tmpdir, '999.0.0');
+    assert.strictEqual(result.status, 0, result.stderr);
+    assert.strictEqual(existsSync(recordFile), false, 'npm must not be called');
+    assert.ok(
+      result.stderr.includes(
+        `Current version 999.0.0 is newer than the latest audited version ${latestAuditedVersion}; no change made.`
+      ),
+      `stderr was: ${result.stderr}`
+    );
   } finally {
     rmSync(tmpdir, { recursive: true, force: true });
   }
