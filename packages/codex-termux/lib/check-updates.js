@@ -161,8 +161,13 @@ async function runUpdate() {
     manifest.latest_audited_version ||
     localManifest.latest_audited_version ||
     pkg.version;
-  if (compareVersions(currentVersion, target) >= 0) {
+  const cmp = compareVersions(currentVersion, target);
+  if (cmp === 0) {
     console.error(`Already on latest audited version: ${currentVersion}`);
+    return 0;
+  }
+  if (cmp > 0) {
+    console.error(`Current version ${currentVersion} is newer than the latest audited version ${target}; no change made.`);
     return 0;
   }
   return installTarget(target);
