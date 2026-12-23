@@ -1,11 +1,11 @@
 {
   "canonical_package_name": "@bash0816/codex-termux",
-  "canonical_package_status": "ready_to_publish",
-  "public_distribution_status": "staged_for_publish",
+  "canonical_package_status": "published",
+  "public_distribution_status": "published",
   "support_status": "active",
-  "latest_audited_version": "0.175.0",
+  "latest_audited_version": "0.177.4",
   "latest_candidate_version": "0.177.4",
-  "previous_stable_version": "0.175.0",
+  "previous_stable_version": "0.177.4",
   "candidate_state": "published",
   "candidate_state_status": "ready_to_publish",
   "audit_evidence_ref": "",
@@ -61,7 +61,8 @@
     "0.172.0",
     "0.173.0",
     "0.174.0",
-    "0.175.0"
+    "0.175.0",
+    "0.177.4"
   ],
   "historical_baselines": [
     "0.131.0",
@@ -80,11 +81,11 @@
   "update_command": "codex update",
   "update_guidance": "Run codex update to install the latest audited package version.",
   "manifest_url": "https://raw.githubusercontent.com/bash0816/Codex-Termux/main/config/codex-termux-release-manifest.json",
-  "rollback_version": "0.174.0",
+  "rollback_version": "0.175.0",
   "rollback_policy": "Reinstall an explicit published version with npm to roll back.",
   "distribution_strategy": "public-npm-package",
   "audited_at": "2026-07-01T00:00:00+09:00",
-  "updated_at": "2026-12-20T23:33:11.399Z",
+  "updated_at": "2026-12-23T13:49:47.571Z",
   "build_run_id": "50682230769",
   "source_sha": "50c90d2e9294930c2a5ee77eb106498f1e2a096e",
   "expected_build_run_id": "50682230769"

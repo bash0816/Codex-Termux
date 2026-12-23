@@ -1,3 +1,21 @@
+## 0.177.4 — 2026-12-23
+
+upstream openai/codex 0.177.4 追従。
+
+**Upstream highlights / 主な変更（upstream）**
+
+
+
+## Changelog
+
+Full Changelog: https://github.com/openai/codex/compare/rust-v0.177.3...rust-v0.177.4
+
+### Install
+
+```sh
+npm install -g @bash0816/codex-termux@0.177.4
+codex --version
+```
 ## 0.175.0 — 2026-12-17
 
 upstream openai/codex 0.175.0 追従。
