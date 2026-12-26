@@ -8,7 +8,7 @@
 # usage: scripts/verify-code-mode-host-e2e.sh <path-to-package-root>
 #
 # <path-to-package-root> must be a packages/codex-termux tree that already
-# has codex.bin / codex-exec.bin / codex-code-mode-host / libc++_shared.so
+# has codex.bin / codex-code-mode-host / libc++_shared.so
 # staged into bin/ (i.e. stage-public-android-runtime.sh or
 # stage-android-runtime.sh has already run against the build artifact under
 # test — this script does not itself fetch or stage anything).
@@ -22,7 +22,7 @@ fi
 PACKAGE_ROOT=$1
 BIN_DIR="$PACKAGE_ROOT/bin"
 
-for required in codex.bin codex-exec.bin codex-code-mode-host libc++_shared.so; do
+for required in codex.bin codex-code-mode-host libc++_shared.so; do
   if [ ! -e "$BIN_DIR/$required" ]; then
     echo "missing staged artifact: $BIN_DIR/$required (run stage-public-android-runtime.sh first)" >&2
     exit 1

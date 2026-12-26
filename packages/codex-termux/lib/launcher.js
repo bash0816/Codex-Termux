@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from 'child_process';
 import { createRequire } from 'module';
-import { existsSync, readdirSync, statSync, rmSync } from 'fs';
+import { existsSync, readdirSync, statSync, rmSync, openSync, readSync, closeSync } from 'fs';
 import { constants as osConstants, homedir } from 'os';
 import { dirname, join, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -58,25 +58,49 @@ function readPackageRoot(request) {
   }
 }
 
-function candidatePaths(entryName) {
+// True only when the file starts with the ELF magic (0x7f 'E' 'L' 'F').
+// Read errors and files shorter than 4 bytes are treated as not ELF.
+export function isElfFile(path) {
+  let fd;
+  try {
+    fd = openSync(path, 'r');
+    const buf = Buffer.alloc(4);
+    const bytesRead = readSync(fd, buf, 0, 4, 0);
+    if (bytesRead < 4) {
+      return false;
+    }
+    return buf[0] === 0x7f && buf[1] === 0x45 && buf[2] === 0x4c && buf[3] === 0x46;
+  } catch {
+    return false;
+  } finally {
+    if (fd !== undefined) {
+      try {
+        closeSync(fd);
+      } catch {
+        // ignore close errors
+      }
+    }
+  }
+}
+
+function candidatePaths(entryName, { packageDir: pkgDir = packageDir, readPackageRoot: rpr = readPackageRoot } = {}) {
   const names = entryName === 'codex-exec'
     ? ['codex-exec.bin', 'codex.bin']
     : ['codex.bin', 'codex-exec.bin'];
 
-  const localBinDir = join(packageDir, 'bin');
-  const localCandidates = names.flatMap((name) => [
-    join(localBinDir, name),
-    join(localBinDir, name.replace(/\.bin$/, ''))
-  ]);
+  // Package-local bin/ only checks the exact `.bin` names. Extensionless names here
+  // would be this package's sh wrappers (bin/codex, bin/codex-exec), so they are excluded.
+  const localBinDir = join(pkgDir, 'bin');
+  const localCandidates = names.map((name) => join(localBinDir, name));
 
   const resolved = [];
   for (const candidate of localCandidates) {
-    if (existsSync(candidate)) {
+    if (existsSync(candidate) && isElfFile(candidate)) {
       resolved.push(candidate);
     }
   }
 
-  const directPlatformRoot = readPackageRoot('@openai/codex-linux-arm64/package.json');
+  const directPlatformRoot = rpr('@openai/codex-linux-arm64/package.json');
   if (directPlatformRoot) {
     for (const name of names) {
       const directCandidates = [
@@ -84,14 +108,14 @@ function candidatePaths(entryName) {
         join(directPlatformRoot, 'bin', name.replace(/\.bin$/, ''))
       ];
       for (const candidate of directCandidates) {
-        if (existsSync(candidate)) {
+        if (existsSync(candidate) && isElfFile(candidate)) {
           resolved.push(candidate);
         }
       }
     }
   }
 
-  const upstreamRoot = readPackageRoot('@openai/codex/package.json');
+  const upstreamRoot = rpr('@openai/codex/package.json');
   if (upstreamRoot) {
     const nestedPlatformRoot = join(upstreamRoot, 'node_modules', '@openai', 'codex-linux-arm64');
     if (existsSync(nestedPlatformRoot)) {
@@ -101,7 +125,7 @@ function candidatePaths(entryName) {
           join(nestedPlatformRoot, 'bin', name.replace(/\.bin$/, ''))
         ];
         for (const candidate of nestedCandidates) {
-          if (existsSync(candidate)) {
+          if (existsSync(candidate) && isElfFile(candidate)) {
             resolved.push(candidate);
           }
         }
@@ -112,8 +136,8 @@ function candidatePaths(entryName) {
   return [...new Set(resolved)];
 }
 
-function resolveBinaryForExec(entryName) {
-  const candidates = candidatePaths(entryName);
+export function resolveBinary({ packageDir: pkgDir = packageDir, entryName, readPackageRoot: rpr = readPackageRoot }) {
+  const candidates = candidatePaths(entryName, { packageDir: pkgDir, readPackageRoot: rpr });
   if (entryName === 'codex-exec') {
     return {
       binaryPath: candidates[0] || null,
@@ -125,6 +149,11 @@ function resolveBinaryForExec(entryName) {
     binaryPath: candidates[0] || null,
     execFallback: candidates.find((candidate) => candidate.endsWith('codex-exec.bin')) || null
   };
+}
+
+export function buildExecArgs(binaryPath, argv) {
+  const hasDedicatedExec = Boolean(binaryPath && binaryPath.endsWith('codex-exec.bin'));
+  return hasDedicatedExec ? argv : ['exec', ...argv];
 }
 
 let cachedSubcommands;
@@ -209,8 +238,7 @@ function detectSubcommands(binaryPath, env) {
 
 function buildArgs(entryName, binaryPath, env, argv) {
   if (entryName === 'codex-exec') {
-    const hasDedicatedExec = binaryPath && binaryPath.endsWith('codex-exec.bin');
-    return hasDedicatedExec ? argv : ['exec', ...argv];
+    return buildExecArgs(binaryPath, argv);
   }
 
   if (argv.length === 0) {
@@ -230,7 +258,7 @@ function buildArgs(entryName, binaryPath, env, argv) {
 export function runLauncher({ entryName, argv }) {
   const binDir = join(packageDir, 'bin');
   cleanupStaleArg0Dirs();
-  const { binaryPath, execFallback } = resolveBinaryForExec(entryName);
+  const { binaryPath, execFallback } = resolveBinary({ entryName });
   const targetBinary = binaryPath || execFallback;
 
   if (!targetBinary) {
