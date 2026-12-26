@@ -19,7 +19,8 @@ function must(condition, message) {
 
 const manifest = readJson(manifestPath);
 const pkg = readJson(packageJsonPath);
-const requiredRuntimeFiles = ['codex.bin', 'codex-exec.bin', 'codex-code-mode-host', 'libc++_shared.so'];
+const requiredRuntimeFiles = ['codex.bin', 'codex-code-mode-host', 'libc++_shared.so'];
+const forbiddenRuntimeFiles = ['codex-exec.bin'];
 
 must(pkg.name === '@bash0816/codex-termux', 'unexpected package name');
 must(manifest.canonical_package_name === pkg.name, 'manifest/package name drift');
@@ -39,6 +40,13 @@ if (!skipRuntimeFiles) {
       `missing staged runtime file: ${fileName}`
     );
   }
+}
+
+for (const fileName of forbiddenRuntimeFiles) {
+  must(
+    !fs.existsSync(path.join(packageBinDir, fileName)),
+    `forbidden staged runtime file: ${fileName}`
+  );
 }
 
 console.log('public publish guard checks passed');
