@@ -63,6 +63,7 @@ jobs:
           node --check bin/codex.js
           node --check bin/codex-exec.js
           node --check lib/launcher.js
+          node --check lib/launcher.test.js
           node --check lib/check-updates.js
           node --check ../../scripts/prepare-public-release-from-candidate.js
           node --check ../../scripts/sync-public-release-from-manifest.js
@@ -75,6 +76,9 @@ jobs:
           node --test ../../scripts/finalize-audited-version.test.js
           node --test bin/magi-node-launcher.test.js
           python3 -m unittest discover -s ../../scripts -p test_verify_lock_build_inputs.py
+
+      - name: Launcher unit tests
+        run: node --test lib/launcher.test.js lib/check-updates.test.js bin/magi-node-launcher.test.js
 
       - name: Manifest / README drift check
         run: node ../../scripts/check-public-release-skeleton.js
@@ -102,7 +106,13 @@ jobs:
             const d = JSON.parse(raw);
             const pack = Array.isArray(d) ? d[0] : d;
             const files = (pack.files||[]).map(f => String(f.path||'').replace(/^\.\//,''));
+            if (files.includes('bin/codex-exec.bin')) throw new Error('bin/codex-exec.bin must not be packed');
             console.log('Packed files:', files.join(', '));
+            const sizeOf = v => (v === undefined ? 'n/a' : v);
+            const binFiles = (pack.files||[]).filter(f => String(f.path||'').replace(/^\.\//,'').startsWith('bin/'));
+            const binBytes = binFiles.reduce((s, f) => s + (f.size||0), 0);
+            console.log('pack.size:', sizeOf(pack.size), 'pack.unpackedSize:', sizeOf(pack.unpackedSize), 'bin/ total bytes:', binBytes);
+            binFiles.forEach(f => console.log('  ' + String(f.path||'').replace(/^\.\//,'') + ': ' + (f.size||0) + ' bytes'));
 
             const pkg = JSON.parse(require('fs').readFileSync('package.json','utf8'));
             const scripts = pkg.scripts || {};
