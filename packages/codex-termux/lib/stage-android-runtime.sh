@@ -3,7 +3,7 @@ set -eu
 
 if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
   echo "usage: $0 <package-root> <android-release-dir> [libc++_shared.so]" >&2
-  echo "  stages codex, codex-exec, codex-code-mode-host, and libc++_shared.so" >&2
+  echo "  stages codex, codex-code-mode-host, and libc++_shared.so" >&2
   exit 2
 fi
 
@@ -20,11 +20,6 @@ fi
 
 if [ ! -x "$ANDROID_RELEASE_DIR/codex" ]; then
   echo "missing Android codex binary: $ANDROID_RELEASE_DIR/codex" >&2
-  exit 1
-fi
-
-if [ ! -x "$ANDROID_RELEASE_DIR/codex-exec" ]; then
-  echo "missing Android codex-exec binary: $ANDROID_RELEASE_DIR/codex-exec" >&2
   exit 1
 fi
 
@@ -47,8 +42,9 @@ if [ ! -f "$LIBCXX_SOURCE" ]; then
   exit 1
 fi
 
+# Remove codex-exec.bin left over from earlier stages; it is no longer shipped.
+rm -f "$BIN_DIR/codex-exec.bin"
 cp "$ANDROID_RELEASE_DIR/codex" "$BIN_DIR/codex.bin"
-cp "$ANDROID_RELEASE_DIR/codex-exec" "$BIN_DIR/codex-exec.bin"
 # codex-code-mode-host is invoked directly by codex.bin via install-context's
 # code_mode_host_program() lookup (same directory, exact filename, no .bin
 # suffix and no JS-wrapper indirection like codex/codex-exec).
@@ -61,8 +57,12 @@ chmod +x \
   "$BIN_DIR/codex.js" \
   "$BIN_DIR/codex-exec.js" \
   "$BIN_DIR/codex.bin" \
-  "$BIN_DIR/codex-exec.bin" \
   "$BIN_DIR/codex-code-mode-host"
 chmod +x "$BIN_DIR/libc++_shared.so"
+
+if [ -e "$BIN_DIR/codex-exec.bin" ]; then
+  echo "codex-exec.bin must not be staged: $BIN_DIR/codex-exec.bin" >&2
+  exit 1
+fi
 
 echo "staged Android runtime into $BIN_DIR" >&2
