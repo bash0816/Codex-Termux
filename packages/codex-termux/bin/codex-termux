@@ -12,7 +12,7 @@ usage:
 
 notes:
   - published wrapper package
-  - stage-android-runtime copies codex, codex-exec, and libc++_shared.so into package bin/
+  - stage-android-runtime copies codex, codex-code-mode-host, and libc++_shared.so into package bin/
 EOF
 }
 
