@@ -41,6 +41,20 @@ test('codex-exec resolves to codex.bin ELF and ignores sh wrappers', () => {
   assert.equal(result.execFallback, join(pkgDir, 'bin', 'codex.bin'));
 });
 
+test('codex-exec falls back to codex.bin and buildExecArgs prepends exec', () => {
+  const pkgDir = makePkg({
+    'codex': TEXT_BYTES,
+    'codex-exec': TEXT_BYTES,
+    'codex.bin': ELF_BYTES
+  });
+
+  const { binaryPath } = resolveBinary({ packageDir: pkgDir, entryName: 'codex-exec', readPackageRoot: noUpstream });
+
+  assert.equal(binaryPath, join(pkgDir, 'bin', 'codex.bin'));
+  assert.deepEqual(buildExecArgs(binaryPath, ['a', 'b']), ['exec', 'a', 'b']);
+  assert.deepEqual(buildExecArgs(binaryPath, []), ['exec']);
+});
+
 test('codex-exec prefers a dedicated codex-exec.bin when present', () => {
   const pkgDir = makePkg({
     'codex-exec.bin': ELF_BYTES,
@@ -94,6 +108,46 @@ test('platform package root is searched via readPackageRoot stub', () => {
   const result = resolveBinary({ packageDir: pkgDir, entryName: 'codex', readPackageRoot });
 
   assert.equal(result.binaryPath, join(platformRoot, 'bin', 'codex.bin'));
+});
+
+test('entryName codex resolves an extensionless ELF in the direct platform package', () => {
+  const pkgDir = makePkg({});
+  const platformRoot = makePkg({ 'codex': ELF_BYTES });
+
+  const readPackageRoot = (request) =>
+    request === '@openai/codex-linux-arm64/package.json' ? platformRoot : null;
+
+  const result = resolveBinary({ packageDir: pkgDir, entryName: 'codex', readPackageRoot });
+
+  assert.equal(result.binaryPath, join(platformRoot, 'bin', 'codex'));
+});
+
+test('entryName codex resolves an extensionless ELF in a nested platform package of @openai/codex', () => {
+  const pkgDir = makePkg({});
+  const upRoot = mkdtempSync(join(tmpdir(), 'launcher-upstream-'));
+  createdDirs.push(upRoot);
+  const nestedBin = join(upRoot, 'node_modules', '@openai', 'codex-linux-arm64', 'bin');
+  mkdirSync(nestedBin, { recursive: true });
+  writeFileSync(join(nestedBin, 'codex'), ELF_BYTES);
+
+  const readPackageRoot = (request) =>
+    request === '@openai/codex/package.json' ? upRoot : null;
+
+  const result = resolveBinary({ packageDir: pkgDir, entryName: 'codex', readPackageRoot });
+
+  assert.equal(result.binaryPath, join(nestedBin, 'codex'));
+});
+
+test('a text wrapper in a platform package is ignored', () => {
+  const pkgDir = makePkg({});
+  const platformRoot = makePkg({ 'codex': TEXT_BYTES });
+
+  const readPackageRoot = (request) =>
+    request === '@openai/codex-linux-arm64/package.json' ? platformRoot : null;
+
+  const result = resolveBinary({ packageDir: pkgDir, entryName: 'codex', readPackageRoot });
+
+  assert.equal(result.binaryPath, null);
 });
 
 test('isElfFile detects ELF magic and rejects other files', () => {
