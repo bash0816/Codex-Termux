@@ -312,17 +312,19 @@ jobs:
 
           # Patch: extend voice/audio_device cfg to exclude Android (tui/src/lib.rs)
           # Note: upstream removed audio_device/voice modules entirely in 0.140.0+ (cpal/oboe deps also gone)
+          # The block runs only when lib.rs still declares the legacy audio_device/voice modules.
           lib_rs="source-repo/codex-rs/tui/src/lib.rs"
+          legacy_mod_count=$(grep -cE '^[[:space:]]*(pub )?mod (audio_device|voice);' "$lib_rs" || true)
           not_linux_count=$(grep -cF '#[cfg(not(target_os = "linux"))]' "$lib_rs"  || true)
           linux_count=$(grep -cF '#[cfg(target_os = "linux")]' "$lib_rs"  || true)
-          if [ "$not_linux_count" -gt 0 ] || [ "$linux_count" -gt 0 ]; then
+          if [ "$legacy_mod_count" -gt 0 ]; then
             test "$not_linux_count" -eq 2
             test "$linux_count" -eq 2
             sed -i 's/cfg(not(target_os = "linux"))/cfg(not(any(target_os = "linux", target_os = "android")))/g' "$lib_rs"
             sed -i 's/cfg(target_os = "linux")/cfg(any(target_os = "linux", target_os = "android"))/g' "$lib_rs"
             echo "Applied Android audio/voice cfg patch to tui/src/lib.rs"
           else
-            echo "Patch not needed — upstream already removed audio_device/voice modules (0.140.0+)"
+            echo "Patch not needed — legacy audio_device/voice modules not present in this ref"
           fi
 
           # Patch: add vendored OpenSSL for Android target
