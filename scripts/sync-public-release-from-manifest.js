@@ -166,22 +166,22 @@ function renderWithheldCommands() {
   ];
 }
 
-// Remove this notice once the fixed version is the latest audited version.
+// Keep this notice until 0.166.0 is no longer in use; update the text if the policy changes.
 const ROOT_KNOWN_ISSUE_LINES = [
   '## Known Issue / 既知の問題',
   '',
-  '**0.166.0: sign-in fails with `lock() not supported` / 0.166.0 でログインが `lock() not supported` で失敗します**',
+  '**0.166.0 only: sign-in fails with `lock() not supported` (fixed in 0.168.0) / 0.166.0 のみ: ログインが `lock() not supported` で失敗します（0.168.0 で修正済み）**',
   '',
-  'In version 0.166.0, `codex login` can fail with `persist_failed` / `lock() not supported`, and an existing sign-in can later fail to refresh with `refresh token was already used`.',
+  'Version 0.166.0 could fail `codex login` with `persist_failed` / `lock() not supported`, and an existing sign-in could then fail to refresh with `refresh token was already used`. In our checks, `codex login` succeeds on published versions 0.165.0 and 0.168.0 and later.',
   '',
-  '0.166.0 では、`codex login` が `persist_failed` / `lock() not supported` で失敗することがあります。ログイン済みの場合も、後でトークン更新が `refresh token was already used` で失敗することがあります。',
+  '0.166.0 では、`codex login` が `persist_failed` / `lock() not supported` で失敗することがあり、ログイン済みの場合も、後でトークン更新が `refresh token was already used` で失敗することがありました。確認の結果、公開済みの 0.165.0 と 0.168.0 以降では `codex login` が成功します。',
   '',
-  'Workaround: install 0.165.0 and sign in again. A fixed version is being prepared.',
+  'If you are on 0.166.0, update to the latest version and sign in again.',
   '',
-  '回避策: 0.165.0 に戻して、もう一度ログインしてください。修正版は準備中です。',
+  '0.166.0 をお使いの場合は、最新版に更新して、もう一度ログインしてください。',
   '',
   '```sh',
-  'npm install -g @bash0816/codex-termux@0.165.0',
+  'npm install -g @bash0816/codex-termux@latest',
   'codex login --device-auth',
   '```',
   '',

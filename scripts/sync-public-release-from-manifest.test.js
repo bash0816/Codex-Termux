@@ -94,7 +94,7 @@ test('renderRootReadme: includes the known issue notice with the workaround vers
   const manifest = createManifest();
   const readme = renderRootReadme(manifest);
   assert(readme.includes('## Known Issue / 既知の問題'));
-  assert(readme.includes('0.165.0'));
+  assert(readme.includes('0.168.0'));
 });
 
 test('renderPackageManifest: includes all required copied fields', () => {
