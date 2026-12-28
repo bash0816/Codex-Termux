@@ -2,6 +2,18 @@
 
 upstream openai/codex 0.180.0 追従。
 
+**Termux package changes / Termux パッケージの変更**
+
+- `codex-exec` 専用バイナリ（`bin/codex-exec.bin`）を同梱しなくなりました。`codex-exec` コマンドは、これまでどおり使えます（内部で `codex exec` として実行されます）。インストールサイズが小さくなります（0.177.4 の約 192MB → 約 131MB）。
+- 表示の違い: `codex-exec --version` は `codex-cli-exec 0.180.0` と表示されます。`codex-exec --help` などのヘルプは `codex exec` と同じ内容（`--enable` / `--disable` オプションを含む）になります。動作と終了コードは変わりません。
+- 影響: `codex-exec --version` や `--help` の出力を、スクリプトで解析している場合のみです。`codex` と `codex exec` に変更はありません。
+- 戻す場合: `npm install -g @bash0816/codex-termux@0.177.4`
+
+- The standalone `codex-exec` binary (`bin/codex-exec.bin`) is no longer bundled. The `codex-exec` command still works as before (it runs `codex exec` internally). The install is smaller (about 131 MB vs. about 192 MB for 0.177.4).
+- Display differences: `codex-exec --version` now prints `codex-cli-exec 0.180.0`, and the help output of `codex-exec` is now the same as `codex exec` (including the `--enable` / `--disable` options). Behavior and exit codes are unchanged.
+- Impact: only if you parse the output of `codex-exec --version` or `--help` in scripts. `codex` and `codex exec` are unchanged.
+- To roll back: `npm install -g @bash0816/codex-termux@0.177.4`
+
 **Upstream highlights / 主な変更（upstream）**
 
 ## New Features
